@@ -26,44 +26,24 @@ import { SearchIcon } from '@shopify/polaris-icons';
 import ProductModal from './components/ProductModal';
 import MoreFiltersPanel from './components/MoreFiltersPanel';
 import type { Product, FakeProduct } from './types/product';
+import { fetchProducts } from './lib/data';
 
 // Module-level constant — describes a removable filter chip
 type FilterTag = { label: string; onRemove: () => void };
 
 
-const PRODUCT_META: Record<number, { status: 'Draft' | 'Active' | 'Archived'; inventory: number | null; type: string; vendor: string }> = {
-  1:  { status: 'Draft',    inventory: 1501,  type: '',        vendor: 'Rustic LTD'   },
-  2:  { status: 'Active',   inventory: -177,  type: 'Outdoor', vendor: 'Boring Rock'  },
-  3:  { status: 'Archived', inventory: null,  type: '',        vendor: 'Rustic LTD'   },
-  4:  { status: 'Archived', inventory: 1456,  type: 'Indoor',  vendor: 'Rustic LTD'   },
-  5:  { status: 'Draft',    inventory: null,  type: '',        vendor: 'partners-demo' },
-  6:  { status: 'Archived', inventory: null,  type: '',        vendor: 'Boring Rock'  },
-  7:  { status: 'Draft',    inventory: null,  type: 'Outdoor', vendor: 'partners-demo' },
-  8:  { status: 'Draft',    inventory: -146,  type: 'Indoor',  vendor: 'partners-demo' },
-  9:  { status: 'Archived', inventory: null,  type: 'Indoor',  vendor: 'partners-demo' },
-  10: { status: 'Draft',    inventory: null,  type: '',        vendor: 'Rustic LTD'   },
-  11: { status: 'Active',   inventory: 254,   type: 'Indoor',  vendor: 'Boring Rock'  },
-  12: { status: 'Archived', inventory: null,  type: 'Outdoor', vendor: 'partners-demo' },
-  13: { status: 'Draft',    inventory: 300,   type: '',        vendor: 'Rustic LTD'   },
-  14: { status: 'Active',   inventory: -50,   type: 'Outdoor', vendor: 'Boring Rock'  },
-  15: { status: 'Archived', inventory: null,  type: 'Indoor',  vendor: 'partners-demo' },
-  16: { status: 'Draft',    inventory: 120,   type: '',        vendor: 'Rustic LTD'   },
-  17: { status: 'Active',   inventory: null,  type: 'Outdoor', vendor: 'Boring Rock'  },
-  18: { status: 'Archived', inventory: 890,   type: 'Indoor',  vendor: 'partners-demo' },
-  19: { status: 'Draft',    inventory: null,  type: '',        vendor: 'Rustic LTD'   },
-  20: { status: 'Active',   inventory: 560,   type: 'Indoor',  vendor: 'Boring Rock'  },
-};
+
 
 function StatusBadge({ status }: { status: 'Draft' | 'Active' | 'Archived' }) {
-  if (status === 'Active')   return <Badge tone="success">Active</Badge>;
+  if (status === 'Active') return <Badge tone="success">Active</Badge>;
   if (status === 'Archived') return <Badge tone="info">Archived</Badge>;
   return <Badge>Draft</Badge>;
 }
 
 const TABS = [
-  { id: 'all',      content: 'All',      accessibilityLabel: 'All products',      panelID: 'all-panel'      },
-  { id: 'active',   content: 'Active',   accessibilityLabel: 'Active products',   panelID: 'active-panel'   },
-  { id: 'draft',    content: 'Draft',    accessibilityLabel: 'Draft products',    panelID: 'draft-panel'    },
+  { id: 'all', content: 'All', accessibilityLabel: 'All products', panelID: 'all-panel' },
+  { id: 'active', content: 'Active', accessibilityLabel: 'Active products', panelID: 'active-panel' },
+  { id: 'draft', content: 'Draft', accessibilityLabel: 'Draft products', panelID: 'draft-panel' },
   { id: 'archived', content: 'Archived', accessibilityLabel: 'Archived products', panelID: 'archived-panel' },
 ];
 
@@ -72,32 +52,24 @@ const TAB_STATUS: Record<number, Product['status']> = { 1: 'Active', 2: 'Draft',
 export default function ProductsPage() {
   const { data: products = [], isLoading: loading, error: queryError } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => {
-      const res = await fetch('https://fakestoreapi.com/products');
-      if (!res.ok) throw new Error('Network response was not ok');
-      const data: FakeProduct[] = await res.json();
-      return data.map(p => ({
-        ...p,
-        ...(PRODUCT_META[p.id] ?? { status: 'Draft', inventory: null, type: '', vendor: 'partners-demo' }),
-      })) as Product[];
-    },
+    queryFn: fetchProducts,
   });
 
   const error = queryError ? 'Failed to load products. Please try again.' : null;
 
-  const [selectedTab, setSelectedTab]         = useState(0);
-  const [searchQuery, setSearchQuery]         = useState('');
+  const [selectedTab, setSelectedTab] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   // Shared states — filter bar popovers + More Filters panel both read/write these
-  const [purchaseFilter, setPurchaseFilter]         = useState<string[]>([]);
-  const [purchasePopover, setPurchasePopover]       = useState(false);
-  const [productTypeFilter, setProductTypeFilter]   = useState<string[]>([]);
+  const [purchaseFilter, setPurchaseFilter] = useState<string[]>([]);
+  const [purchasePopover, setPurchasePopover] = useState(false);
+  const [productTypeFilter, setProductTypeFilter] = useState<string[]>([]);
   const [productTypePopover, setProductTypePopover] = useState(false);
 
   // Vendor — only in More Filters panel
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [mfVendor, setMfVendor]               = useState<string[]>([]);
+  const [mfVendor, setMfVendor] = useState<string[]>([]);
 
   const toggleOption = useCallback(
     (list: string[], value: string, setter: (v: string[]) => void) => {
@@ -198,16 +170,17 @@ export default function ProductsPage() {
     <>
       <Page
         title="Products"
-        primaryAction={{ content: 'Add Product', onAction: () => {} }}
+        primaryAction={{ content: 'Add Product', onAction: () => { } }}
         secondaryActions={[
-          { content: 'Export', onAction: () => {} },
-          { content: 'Import', onAction: () => {} },
+          { content: 'View Analytics', url: '/analytics' },
+          { content: 'Export', onAction: () => { } },
+          { content: 'Import', onAction: () => { } },
         ]}
         actionGroups={[{
           title: 'More Options',
           actions: [
-            { content: 'View activity log', onAction: () => {} },
-            { content: 'Hide all SKUs',     onAction: () => {} },
+            { content: 'View activity log', onAction: () => { } },
+            { content: 'Hide all SKUs', onAction: () => { } },
           ],
         }]}
       >
